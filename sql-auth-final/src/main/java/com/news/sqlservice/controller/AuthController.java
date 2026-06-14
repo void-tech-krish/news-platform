@@ -48,4 +48,9 @@ public class AuthController {
 
         return jwtService.validateJWT(token);
     }
+
+    @DeleteMapping("/{id}")
+    public Object deleteUser(@PathVariable Long id) {
+        return service.deleteUser(id);
+    }
 }

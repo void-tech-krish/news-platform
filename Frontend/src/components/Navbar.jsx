@@ -2,15 +2,16 @@ import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
-import { FiSun, FiMoon, FiMenu, FiX, FiSearch, FiUser, FiLogOut, FiShield } from 'react-icons/fi';
+import { useCategory } from '../context/CategoryContext';
+import { FiSun, FiMoon, FiMenu, FiX, FiSearch, FiUser, FiLogOut, FiShield, FiChevronDown } from 'react-icons/fi';
 import { motion, AnimatePresence } from 'framer-motion';
-
-const CATEGORIES = ['Technology', 'Business', 'Sports', 'Entertainment', 'Health', 'Science'];
 
 export default function Navbar() {
   const { theme, toggleTheme } = useTheme();
   const { isAuthenticated, logout, user } = useAuth();
+  const { visibleCategories: VISIBLE_CATEGORIES, moreCategories: MORE_CATEGORIES, allCategories: CATEGORIES } = useCategory();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
 
@@ -23,97 +24,167 @@ export default function Navbar() {
   const handleSearch = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      // Implement search logic or navigation later
-      console.log('Searching for:', searchQuery);
+      navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+      setIsMobileMenuOpen(false);
     }
   };
 
   return (
-    <nav className="sticky top-0 z-50 w-full backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-gray-200 dark:border-slate-800 transition-colors duration-300">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <nav className="sticky top-6 z-50 mx-auto max-w-7xl w-[95%] glass-pill rounded-3xl transition-all duration-500 overflow-visible">
+      <div className="px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           
           {/* Logo */}
-          <div className="flex-shrink-0 flex items-center">
-            <Link to="/" className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+          <motion.div whileHover={{ scale: 1.05 }} className="flex-shrink-0 flex items-center">
+            <Link to="/" className="text-2xl font-bold text-gradient">
               NewsNexus
             </Link>
-          </div>
+          </motion.div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-8">
-            <div className="flex space-x-4">
-              {CATEGORIES.map(category => (
-                <NavLink
-                  key={category}
-                  to={`/category/${category.toLowerCase()}`}
-                  className={({ isActive }) =>
-                    `text-sm font-medium transition-colors hover:text-blue-600 dark:hover:text-blue-400 ${
-                      isActive ? 'text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300'
-                    }`
-                  }
-                >
-                  {category}
-                </NavLink>
-              ))}
+          <div className="hidden md:flex items-center space-x-2">
+            {VISIBLE_CATEGORIES.map(category => (
+              <NavLink
+                key={category}
+                to={`/category/${category.toLowerCase()}`}
+                className="relative px-3 py-2 text-sm font-medium transition-colors"
+              >
+                {({ isActive }) => (
+                  <>
+                    <span className={`relative z-10 transition-colors duration-200 ${isActive ? 'text-blue-600 dark:text-blue-400' : 'text-gray-600 dark:text-gray-300 hover:text-blue-500 dark:hover:text-blue-300'}`}>
+                      {category}
+                    </span>
+                    {isActive && (
+                      <motion.div
+                        layoutId="navbar-indicator"
+                        className="absolute inset-0 bg-blue-50 dark:bg-blue-900/20 rounded-xl"
+                        initial={false}
+                        transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                      />
+                    )}
+                  </>
+                )}
+              </NavLink>
+            ))}
+
+            <NavLink
+              to="/archive"
+              className={({ isActive }) =>
+                `relative px-3 py-2 text-sm font-medium transition-colors ${
+                  isActive ? 'text-blue-600 dark:text-blue-400' : 'text-gray-600 dark:text-gray-300 hover:text-blue-500 dark:hover:text-blue-300'
+                }`
+              }
+            >
+              Archive
+            </NavLink>
+
+            {/* "More" Dropdown */}
+            <div 
+              className="relative"
+              onMouseEnter={() => setIsMoreMenuOpen(true)}
+              onMouseLeave={() => setIsMoreMenuOpen(false)}
+            >
+              <button className="px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-blue-500 dark:hover:text-blue-300 flex items-center transition-colors">
+                Categories <FiChevronDown className="w-4 h-4 ml-1" />
+              </button>
+              <AnimatePresence>
+                {isMoreMenuOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                    transition={{ duration: 0.2 }}
+                    className="absolute top-full left-0 mt-2 w-48 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-gray-100 dark:border-slate-700 overflow-hidden"
+                  >
+                    <div className="py-2">
+                      {MORE_CATEGORIES.map(category => (
+                        <NavLink
+                          key={category}
+                          to={`/category/${category.toLowerCase()}`}
+                          className={({ isActive }) =>
+                            `block px-4 py-2 text-sm transition-colors ${
+                              isActive 
+                                ? 'bg-blue-50 dark:bg-slate-700 text-blue-600 dark:text-blue-400 font-medium' 
+                                : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700/50'
+                            }`
+                          }
+                          onClick={() => setIsMoreMenuOpen(false)}
+                        >
+                          {category}
+                        </NavLink>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
 
           {/* Right Actions */}
           <div className="hidden md:flex items-center space-x-4">
-            <form onSubmit={handleSearch} className="relative">
+            <form onSubmit={handleSearch} className="relative group">
               <input
                 type="text"
                 placeholder="Search news..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-48 pl-9 pr-4 py-1.5 rounded-full bg-gray-100 dark:bg-slate-800 border-none focus:ring-2 focus:ring-blue-500 text-sm outline-none transition-all dark:text-white"
+                className="w-48 pl-9 pr-4 py-1.5 rounded-full bg-gray-100/80 dark:bg-slate-800/80 border border-transparent focus:border-blue-300 dark:focus:border-blue-700 focus:bg-white dark:focus:bg-slate-900 text-sm outline-none transition-all duration-300 dark:text-white group-hover:bg-gray-100 dark:group-hover:bg-slate-800"
               />
-              <FiSearch className="absolute left-3 top-2 text-gray-400" />
+              <FiSearch className="absolute left-3 top-2 text-gray-400 group-hover:text-blue-500 transition-colors" />
             </form>
 
-            <button
+            <motion.button
+              whileHover={{ scale: 1.1, rotate: 15 }}
+              whileTap={{ scale: 0.9 }}
               onClick={toggleTheme}
-              className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors text-gray-600 dark:text-gray-300"
+              className="p-2 rounded-full bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 transition-colors"
               aria-label="Toggle Theme"
             >
-              {theme === 'dark' ? <FiSun className="w-5 h-5" /> : <FiMoon className="w-5 h-5" />}
-            </button>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={theme}
+                  initial={{ opacity: 0, y: -20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 20 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  {theme === 'dark' ? <FiSun className="w-4 h-4" /> : <FiMoon className="w-4 h-4" />}
+                </motion.div>
+              </AnimatePresence>
+            </motion.button>
 
             {isAuthenticated ? (
-                  <div className="hidden md:flex items-center space-x-4">
+                  <div className="flex items-center space-x-3">
                     {user?.role === 'ADMIN' && (
                       <Link 
                         to="/admin" 
-                        className="flex items-center space-x-1 px-4 py-2 bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400 rounded-xl font-medium hover:bg-purple-200 dark:hover:bg-purple-900/50 transition-colors"
+                        className="flex items-center space-x-1 px-3 py-1.5 bg-purple-100/50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400 rounded-lg font-medium hover:bg-purple-100 dark:hover:bg-purple-900/50 transition-colors text-sm"
                       >
                         <FiShield className="w-4 h-4" />
-                        <span>Admin Panel</span>
+                        <span>Admin</span>
                       </Link>
                     )}
-                    <Link to="/profile" className="flex items-center space-x-2 text-gray-700 hover:text-blue-600 dark:text-gray-300 dark:hover:text-white transition-colors">
-                      <FiUser className="w-5 h-5" />
-                      <span>{user?.username || 'Profile'}</span>
+                    <Link to="/profile" className="p-2 bg-gray-100 dark:bg-slate-800 rounded-full text-gray-700 hover:text-blue-600 dark:text-gray-300 dark:hover:text-blue-400 transition-colors">
+                      <FiUser className="w-4 h-4" />
                     </Link>
                     <button
-                      onClick={() => { logout(); navigate('/login'); }}
-                      className="px-4 py-2 bg-red-50 text-red-600 dark:bg-red-900/30 dark:text-red-400 rounded-xl hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors font-medium flex items-center gap-2"
+                      onClick={handleLogout}
+                      className="p-2 bg-red-50 text-red-600 dark:bg-red-900/30 dark:text-red-400 rounded-full hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors"
                     >
                       <FiLogOut className="w-4 h-4" />
-                      Logout
                     </button>
                   </div>
             ) : (
               <div className="flex items-center space-x-3">
                 <Link
                   to="/login"
-                  className="text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                  className="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
                 >
                   Log in
                 </Link>
                 <Link
                   to="/register"
-                  className="text-sm font-medium bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+                  className="text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5 transform"
                 >
                   Sign up
                 </Link>
@@ -125,7 +196,7 @@ export default function Navbar() {
           <div className="md:hidden flex items-center">
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 rounded-md text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 focus:outline-none"
+              className="p-2 rounded-xl text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 focus:outline-none transition-colors"
             >
               {isMobileMenuOpen ? <FiX className="w-6 h-6" /> : <FiMenu className="w-6 h-6" />}
             </button>
@@ -140,7 +211,7 @@ export default function Navbar() {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            className="md:hidden border-t border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
+            className="md:hidden border-t border-gray-100/20 dark:border-slate-800/20 bg-white/40 dark:bg-slate-900/40 rounded-b-3xl overflow-hidden mt-2"
           >
             <div className="px-4 pt-2 pb-4 space-y-1">
               {CATEGORIES.map(category => (
@@ -148,18 +219,27 @@ export default function Navbar() {
                   key={category}
                   to={`/category/${category.toLowerCase()}`}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800"
+                  className="block px-3 py-2 rounded-xl text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
                 >
                   {category}
                 </Link>
               ))}
-              <div className="mt-4 pt-4 border-t border-gray-200 dark:border-slate-800 flex justify-between items-center px-3">
+              <Link
+                to="/archive"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="block px-3 py-2 rounded-xl text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+              >
+                Archive
+              </Link>
+              <div className="mt-4 pt-4 border-t border-gray-100 dark:border-slate-800 flex justify-between items-center px-3">
                 <button
                   onClick={toggleTheme}
                   className="flex items-center space-x-2 text-gray-600 dark:text-gray-300"
                 >
-                  {theme === 'dark' ? <FiSun /> : <FiMoon />}
-                  <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+                  <div className="p-2 bg-gray-100 dark:bg-slate-800 rounded-lg">
+                    {theme === 'dark' ? <FiSun className="w-4 h-4" /> : <FiMoon className="w-4 h-4" />}
+                  </div>
+                  <span className="font-medium text-sm">{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
                 </button>
                 
                 {isAuthenticated ? (
@@ -167,7 +247,7 @@ export default function Navbar() {
                     <Link to="/profile" className="text-sm font-medium text-gray-600 dark:text-gray-300" onClick={() => setIsMobileMenuOpen(false)}>
                       Profile
                     </Link>
-                    <button onClick={handleLogout} className="text-sm font-medium text-red-500 dark:text-red-400">
+                    <button onClick={handleLogout} className="text-sm font-medium px-3 py-1 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg">
                       Logout
                     </button>
                   </div>
@@ -176,7 +256,7 @@ export default function Navbar() {
                     <Link to="/login" className="text-sm font-medium text-gray-600 dark:text-gray-300" onClick={() => setIsMobileMenuOpen(false)}>
                       Log in
                     </Link>
-                    <Link to="/register" className="text-sm font-medium text-blue-600 dark:text-blue-400" onClick={() => setIsMobileMenuOpen(false)}>
+                    <Link to="/register" className="text-sm font-medium bg-blue-600 text-white px-3 py-1.5 rounded-lg" onClick={() => setIsMobileMenuOpen(false)}>
                       Sign up
                     </Link>
                   </div>

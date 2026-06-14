@@ -1,0 +1,29 @@
+# Node modules
+node_modules/
+backend/server/node_modules/
+node-server/node_modules/
+Frontend/node_modules/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+backend/venv/
+
+# Environment variables
+.env
+backend/.env
+backend/server/.env
+Frontend/.env
+node-server/.env
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+
+# Maven / Java
+target/
+*.class

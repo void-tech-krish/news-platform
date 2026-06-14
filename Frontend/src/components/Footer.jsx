@@ -23,7 +23,7 @@ export default function Footer() {
               Categories
             </h3>
             <ul className="space-y-2">
-              {['Technology', 'Business', 'Sports', 'Health'].map(cat => (
+              {['Technology', 'Business', 'Sports', 'Entertainment', 'Health', 'Science', 'Politics', 'World', 'Lifestyle', 'Finance'].map(cat => (
                 <li key={cat}>
                   <Link to={`/category/${cat.toLowerCase()}`} className="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
                     {cat}

@@ -70,4 +70,15 @@ public class UserService {
     public Object getUsers() {
         return repository.findAll();
     }
+
+    public Object deleteUser(Long id) {
+        Map<String, String> response = new HashMap<>();
+        if(repository.existsById(id)) {
+            repository.deleteById(id);
+            response.put("message", "User deleted successfully");
+        } else {
+            response.put("message", "User not found");
+        }
+        return response;
+    }
 }

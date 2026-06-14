@@ -14,7 +14,7 @@ app.add_middleware(
 )
 
 SPRING_BOOT_URL = "http://localhost:8081"
-# We removed NODE_SERVICE_URL because Spring Boot now handles Articles (CRUD)
+NODE_SERVICE_URL = "http://localhost:5000"
 
 @app.get("/")
 def home():
@@ -24,6 +24,13 @@ def home():
 @app.get("/users")
 def get_users():
     response = requests.get(f"{SPRING_BOOT_URL}/auth/users")
+    return response.json()
+
+# DELETE USER
+@app.delete("/users/{user_id}")
+async def delete_user(user_id: int, request: Request):
+    token = request.headers.get("Authorization", "")
+    response = requests.delete(f"{SPRING_BOOT_URL}/auth/{user_id}", headers={"Authorization": token})
     return response.json()
 
 # REGISTER
@@ -41,7 +48,7 @@ def login(user: dict):
 # GET ARTICLES
 @app.get("/articles")
 def get_articles():
-    response = requests.get(f"{SPRING_BOOT_URL}/api/articles")
+    response = requests.get(f"{NODE_SERVICE_URL}/articles")
     return response.json()
 
 # CREATE ARTICLE (Requires Token for RBAC)
@@ -49,20 +56,20 @@ def get_articles():
 async def create_article(request: Request):
     token = request.headers.get("Authorization", "")
     body = await request.json()
-    response = requests.post(f"{SPRING_BOOT_URL}/api/articles", json=body, headers={"Authorization": token})
+    response = requests.post(f"{NODE_SERVICE_URL}/articles", json=body, headers={"Authorization": token})
     return response.json()
 
 # UPDATE ARTICLE (Requires Token for RBAC)
 @app.put("/articles/{article_id}")
-async def update_article(article_id: int, request: Request):
+async def update_article(article_id: str, request: Request):
     token = request.headers.get("Authorization", "")
     body = await request.json()
-    response = requests.put(f"{SPRING_BOOT_URL}/api/articles/{article_id}", json=body, headers={"Authorization": token})
+    response = requests.put(f"{NODE_SERVICE_URL}/articles/{article_id}", json=body, headers={"Authorization": token})
     return response.json()
 
 # DELETE ARTICLE (Requires Token for RBAC)
 @app.delete("/articles/{article_id}")
-async def delete_article(article_id: int, request: Request):
+async def delete_article(article_id: str, request: Request):
     token = request.headers.get("Authorization", "")
-    response = requests.delete(f"{SPRING_BOOT_URL}/api/articles/{article_id}", headers={"Authorization": token})
+    response = requests.delete(f"{NODE_SERVICE_URL}/articles/{article_id}", headers={"Authorization": token})
     return response.json()

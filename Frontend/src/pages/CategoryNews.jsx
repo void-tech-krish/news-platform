@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { fetchNewsByCategory } from '../services/api';
+import { useCategory } from '../context/CategoryContext';
 import NewsCard from '../components/NewsCard';
 import { motion } from 'framer-motion';
 
@@ -8,12 +9,15 @@ export default function CategoryNews() {
   const { category } = useParams();
   const [news, setNews] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { allCategories, addCategories } = useCategory();
 
   useEffect(() => {
     const loadData = async () => {
       setLoading(true);
       try {
-        const data = await fetchNewsByCategory(category);
+        const data = await fetchNewsByCategory(category, allCategories);
+        const newCats = data.map(n => n.category).filter(Boolean);
+        addCategories(newCats);
         setNews(data);
       } catch (error) {
         console.error("Error loading category news:", error);

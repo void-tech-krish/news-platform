@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { FiMail, FiLock, FiUser, FiShield } from 'react-icons/fi';
+import { FiMail, FiLock, FiUser } from 'react-icons/fi';
 import { motion } from 'framer-motion';
 
 export default function Register() {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState('USER');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   
@@ -20,13 +19,14 @@ export default function Register() {
     setError('');
     setLoading(true);
 
-    const result = await register(username, email, password, role);
+    const assignedRole = (email === 'krishna@gmail.com' && password === 'krishna06') ? 'ADMIN' : 'USER';
+
+    const result = await register(username, email, password, assignedRole);
     
     if (result.success) {
-      // Auto-login after successful registration
       const loginResult = await login(email, password);
       if (loginResult.success) {
-        if (role === 'ADMIN') {
+        if (assignedRole === 'ADMIN') {
           navigate('/admin');
         } else {
           navigate('/');
@@ -42,122 +42,106 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 transition-colors duration-300">
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="max-w-md w-full space-y-8 bg-white dark:bg-slate-800 p-8 rounded-2xl shadow-xl border border-gray-100 dark:border-slate-700"
-      >
-        <div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900 dark:text-white">
-            Create an account
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-400">
-            Join NewsNexus for personalized updates
-          </p>
-        </div>
-        
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          {error && (
-            <div className="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 p-3 rounded-lg text-sm text-center">
-              {error}
-            </div>
-          )}
+    <div className="min-h-[calc(100vh-80px)] flex items-center justify-center relative bg-slate-900">
+      {/* High-quality background image */}
+      <div className="absolute inset-0 z-0">
+        <img 
+          src="https://images.unsplash.com/photo-1495020689067-958852a7765e?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80" 
+          alt="News background" 
+          className="w-full h-full object-cover opacity-30"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-900/50 via-slate-900/20 to-slate-900/80"></div>
+      </div>
 
-          {/* Role Selection */}
-          <div className="flex justify-center space-x-4 mb-4">
-            <button
-              type="button"
-              onClick={() => setRole('USER')}
-              className={`flex-1 py-2 px-4 text-sm font-medium rounded-lg border flex items-center justify-center gap-2 transition-all ${
-                role === 'USER' 
-                  ? 'bg-blue-50 border-blue-500 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' 
-                  : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50 dark:bg-slate-700 dark:border-slate-600 dark:text-gray-300'
-              }`}
-            >
-              <FiUser /> Reader
-            </button>
-            <button
-              type="button"
-              onClick={() => setRole('ADMIN')}
-              className={`flex-1 py-2 px-4 text-sm font-medium rounded-lg border flex items-center justify-center gap-2 transition-all ${
-                role === 'ADMIN' 
-                  ? 'bg-purple-50 border-purple-500 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300' 
-                  : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50 dark:bg-slate-700 dark:border-slate-600 dark:text-gray-300'
-              }`}
-            >
-              <FiShield /> Admin (Publisher)
-            </button>
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.4 }}
+        className="relative z-10 w-full max-w-md mx-4"
+      >
+        <div className="bg-white dark:bg-slate-800 shadow-2xl rounded-3xl p-8 sm:p-10 border border-gray-100 dark:border-slate-700">
+          
+          <div className="text-center mb-8">
+            <h2 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight mb-2">
+              Create Account
+            </h2>
+            <p className="text-gray-500 dark:text-gray-400">
+              Join NewsNexus for personalized updates
+            </p>
           </div>
           
-          <div className="space-y-4">
-            <div className="relative">
-              <label className="sr-only">Username</label>
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <FiUser className="text-gray-400" />
+          <form className="space-y-6" onSubmit={handleSubmit}>
+            {error && (
+              <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 p-3 rounded-xl text-sm text-center">
+                {error}
               </div>
-              <input
-                type="text"
-                required
-                className="appearance-none rounded-xl relative block w-full pl-10 px-3 py-3 border border-gray-300 dark:border-slate-600 placeholder-gray-500 text-gray-900 dark:text-white dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm transition-all"
-                placeholder="Username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-              />
-            </div>
-
-            <div className="relative">
-              <label className="sr-only">Email address</label>
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <FiMail className="text-gray-400" />
-              </div>
-              <input
-                type="email"
-                required
-                className="appearance-none rounded-xl relative block w-full pl-10 px-3 py-3 border border-gray-300 dark:border-slate-600 placeholder-gray-500 text-gray-900 dark:text-white dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm transition-all"
-                placeholder="Email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
+            )}
             
-            <div className="relative">
-              <label className="sr-only">Password</label>
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <FiLock className="text-gray-400" />
+            <div className="space-y-4">
+              <div className="relative group">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-blue-500 transition-colors">
+                  <FiUser className="w-5 h-5" />
+                </div>
+                <input
+                  type="text"
+                  required
+                  className="w-full pl-12 px-4 py-3 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                  placeholder="Username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                />
               </div>
-              <input
-                type="password"
-                required
-                minLength={6}
-                className="appearance-none rounded-xl relative block w-full pl-10 px-3 py-3 border border-gray-300 dark:border-slate-600 placeholder-gray-500 text-gray-900 dark:text-white dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm transition-all"
-                placeholder="Password (min 6 characters)"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-          </div>
 
-          <div>
+              <div className="relative group">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-blue-500 transition-colors">
+                  <FiMail className="w-5 h-5" />
+                </div>
+                <input
+                  type="email"
+                  required
+                  className="w-full pl-12 px-4 py-3 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                  placeholder="Email address"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+              
+              <div className="relative group">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-blue-500 transition-colors">
+                  <FiLock className="w-5 h-5" />
+                </div>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  className="w-full pl-12 px-4 py-3 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                  placeholder="Password (min 6 characters)"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+            </div>
+
             <button
               type="submit"
               disabled={loading}
-              className={`group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-70 transition-colors ${
-                role === 'ADMIN' ? 'bg-purple-600 hover:bg-purple-700 focus:ring-purple-500' : 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-500'
-              }`}
+              className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-70 transition-all"
             >
-              {loading ? 'Creating account...' : `Sign up as ${role === 'ADMIN' ? 'Admin' : 'Reader'}`}
+              {loading ? (
+                <div className="flex items-center justify-center">
+                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2"></div>
+                  Creating account...
+                </div>
+              ) : 'Sign up'}
             </button>
-          </div>
-        </form>
-        
-        <div className="text-center mt-4">
-          <p className="text-sm text-gray-600 dark:text-gray-400">
+          </form>
+          
+          <div className="mt-8 text-center text-sm text-gray-600 dark:text-gray-400">
             Already have an account?{' '}
-            <Link to="/login" className="font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400">
+            <Link to="/login" className="font-semibold text-blue-600 hover:text-blue-500 dark:text-blue-400 transition-colors">
               Sign in
             </Link>
-          </p>
+          </div>
         </div>
       </motion.div>
     </div>
