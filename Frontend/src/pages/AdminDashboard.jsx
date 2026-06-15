@@ -5,6 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { clearNewsCache } from '../services/api';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
 export default function AdminDashboard() {
   const { user, token, logout } = useAuth();
   const [users, setUsers] = useState([]);
@@ -29,26 +31,26 @@ export default function AdminDashboard() {
   const fetchData = async () => {
     try {
       // Fetch Users
-      const usersRes = await fetch('http://localhost:8000/users', {
+      const usersRes = await fetch(`${API_URL}/users`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const usersData = await usersRes.json();
       setUsers(Array.isArray(usersData) ? usersData : []);
 
       // Fetch Published Articles
-      const pubRes = await fetch('http://localhost:8000/articles');
+      const pubRes = await fetch(`${API_URL}/articles`);
       const pubData = await pubRes.json();
       setPublishedArticles(Array.isArray(pubData) ? pubData : []);
 
       // Fetch Pending Articles
-      const penRes = await fetch('http://localhost:8000/articles/pending', {
+      const penRes = await fetch(`${API_URL}/articles/pending`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const penData = await penRes.json();
       setPendingArticles(Array.isArray(penData) ? penData : []);
       
       // Fetch Categories
-      const catRes = await fetch('http://localhost:8000/categories');
+      const catRes = await fetch(`${API_URL}/categories`);
       const catData = await catRes.json();
       setCategories(Array.isArray(catData) ? catData : []);
       
@@ -64,7 +66,7 @@ export default function AdminDashboard() {
     if (!newArticle.title || !newArticle.content) return;
 
     try {
-      await fetch('http://localhost:8000/articles', {
+      await fetch(`${API_URL}/articles`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -83,7 +85,7 @@ export default function AdminDashboard() {
 
   const handleApproveArticle = async (id) => {
     try {
-      const res = await fetch(`http://localhost:8000/articles/${id}/approve`, {
+      const res = await fetch(`${API_URL}/articles/${id}/approve`, {
         method: 'PUT',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -102,7 +104,7 @@ export default function AdminDashboard() {
 
   const handleRejectArticle = async (id) => {
     try {
-      const res = await fetch(`http://localhost:8000/articles/${id}/reject`, {
+      const res = await fetch(`${API_URL}/articles/${id}/reject`, {
         method: 'PUT',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -121,7 +123,7 @@ export default function AdminDashboard() {
   const handleTriggerFetch = async () => {
     setFetchingExternal(true);
     try {
-      const res = await fetch(`http://localhost:8000/articles/fetch-external`, {
+      const res = await fetch(`${API_URL}/articles/fetch-external`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -139,7 +141,7 @@ export default function AdminDashboard() {
     setVerifying(true);
     setVerificationResult(null);
     try {
-      const res = await fetch(`http://localhost:8000/articles/${id}/verify`, {
+      const res = await fetch(`${API_URL}/articles/${id}/verify`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -158,7 +160,7 @@ export default function AdminDashboard() {
     if (!newUserReg.username || !newUserReg.email || !newUserReg.password) return;
 
     try {
-      await fetch('http://localhost:8000/register', {
+      await fetch(`${API_URL}/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -176,7 +178,7 @@ export default function AdminDashboard() {
   const handleDeleteUser = async (id) => {
     if (!window.confirm("Are you sure you want to delete this user?")) return;
     try {
-      await fetch(`http://localhost:8000/users/${id}`, {
+      await fetch(`${API_URL}/users/${id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -193,7 +195,7 @@ export default function AdminDashboard() {
     if (!newCategory.name) return;
 
     try {
-      await fetch('http://localhost:8000/categories', {
+      await fetch(`${API_URL}/categories`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

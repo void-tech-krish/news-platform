@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 import requests
+import os
 
 app = FastAPI()
 
@@ -15,14 +16,14 @@ async def global_exception_handler(request: Request, exc: Exception):
 # Allow CORS for local frontend during development
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000", "http://localhost:8000", "*"],
+    allow_origins=["*", "*", "*", "*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-SPRING_BOOT_URL = "http://127.0.0.1:8080"
-NODE_SERVICE_URL = "http://127.0.0.1:5000"
+SPRING_BOOT_URL = os.getenv("SPRING_BOOT_URL", "http://127.0.0.1:8080")
+NODE_SERVICE_URL = os.getenv("NODE_SERVICE_URL", "http://127.0.0.1:5000")
 
 @app.get("/")
 def home():

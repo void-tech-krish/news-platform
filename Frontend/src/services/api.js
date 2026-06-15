@@ -2,6 +2,7 @@ import { categorizeArticles } from './aiCategorizer';
 
 // We store a local cache of fetched articles to avoid over-hitting the backend in dev
 let cachedArticles = [];
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 export const clearNewsCache = () => {
   cachedArticles = [];
@@ -11,7 +12,7 @@ export const fetchAllNews = async (currentCategories = []) => {
   if (cachedArticles.length > 0) return cachedArticles;
   
   try {
-    const res = await fetch('http://localhost:8000/articles');
+    const res = await fetch(`${API_URL}/articles`);
     if (!res.ok) throw new Error('Failed to fetch articles from backend');
     const data = await res.json();
     
