@@ -29,6 +29,15 @@ const articleSchema = new mongoose.Schema({
   category: {
     type: String,
     default: 'General'
+  },
+  status: {
+    type: String,
+    enum: ['pending', 'published', 'rejected'],
+    default: 'pending'
+  },
+  source: {
+    type: String,
+    default: 'custom'
   }
 }, {
   timestamps: true

@@ -7,7 +7,7 @@ export const categorizeArticles = async (articles, currentCategories) => {
   if (!articles || articles.length === 0) return [];
   if (!import.meta.env.VITE_GEMINI_API_KEY) {
     console.warn("Gemini API key is missing. Skipping AI categorization.");
-    return articles.map(a => ({ ...a, customCategory: 'General' }));
+    return articles;
   }
 
   try {
@@ -72,8 +72,8 @@ ${JSON.stringify(payload)}
 
   } catch (error) {
     console.error("Error in AI categorization:", error);
-    // Fallback if AI fails
-    return articles.map(a => ({ ...a, customCategory: 'General' }));
+    // Fallback if AI fails: just return articles with their original categories
+    return articles;
   }
 };
 

@@ -49,6 +49,7 @@ public class AuthController {
         return jwtService.validateJWT(token);
     }
 
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public Object deleteUser(@PathVariable Long id) {
         return service.deleteUser(id);

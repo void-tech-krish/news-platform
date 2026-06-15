@@ -30,8 +30,10 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="sticky top-6 z-50 mx-auto max-w-7xl w-[95%] glass-pill rounded-3xl transition-all duration-500 overflow-visible">
-      <div className="px-4 sm:px-6 lg:px-8">
+    <div className="sticky top-0 z-50 pt-6 pb-4 pointer-events-none">
+      <div className="absolute top-0 left-0 w-full h-6 bg-slate-50 dark:bg-[#0f172a]" />
+      <nav className="relative mx-auto max-w-7xl w-[95%] glass-pill rounded-3xl transition-all duration-500 overflow-visible pointer-events-auto">
+        <div className="px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           
           {/* Logo */}
@@ -267,5 +269,6 @@ export default function Navbar() {
         )}
       </AnimatePresence>
     </nav>
+    </div>
   );
 }

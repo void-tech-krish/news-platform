@@ -15,19 +15,18 @@ export const CategoryProvider = ({ children }) => {
   const addCategory = (category) => {
     const formattedCategory = category.charAt(0).toUpperCase() + category.slice(1).toLowerCase();
     
-    if (
-      !visibleCategories.includes(formattedCategory) &&
-      !moreCategories.includes(formattedCategory)
-    ) {
-      setMoreCategories((prev) => [...prev, formattedCategory]);
-    }
+    setMoreCategories((prev) => {
+      if (!visibleCategories.includes(formattedCategory) && !prev.includes(formattedCategory)) {
+        return [...prev, formattedCategory];
+      }
+      return prev;
+    });
   };
 
   const addCategories = (categoriesList) => {
     setMoreCategories((prev) => {
-      const newCategories = categoriesList
-        .map(c => c.charAt(0).toUpperCase() + c.slice(1).toLowerCase())
-        .filter(c => !visibleCategories.includes(c) && !prev.includes(c));
+      const uniqueIncoming = [...new Set(categoriesList.map(c => c.charAt(0).toUpperCase() + c.slice(1).toLowerCase()))];
+      const newCategories = uniqueIncoming.filter(c => !visibleCategories.includes(c) && !prev.includes(c));
       
       if (newCategories.length > 0) {
         return [...prev, ...newCategories];

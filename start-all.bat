@@ -1,11 +1,14 @@
 @echo off
 echo Starting Frontend (React)...
-start cmd /k "cd Frontend && npm install && npm run dev"
+start cmd /k "cd Frontend && npm run dev"
 
 echo Starting API Gateway (FastAPI)...
-start cmd /k "cd backend && python -m pip install -r requirements.txt && python -m uvicorn main:app --reload --port 8000"
+start cmd /k "cd backend\gateway && python -m uvicorn main:app --reload --port 8000"
 
-echo Starting Spring Boot Auth Service...
-start cmd /k "cd sql-auth-final && ..\maven\apache-maven-3.9.6\bin\mvn.cmd spring-boot:run"
+echo Starting Auth Server (Spring Boot)...
+start cmd /k "cd sql-auth-final && mvn spring-boot:run"
 
-echo All three services are starting in separate windows.
+echo Starting Node.js Backend Service (Articles)...
+start cmd /k "cd backend\node-server && node main.js"
+
+echo All four services are starting in separate windows!

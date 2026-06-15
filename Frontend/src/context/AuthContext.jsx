@@ -40,8 +40,8 @@ export const AuthProvider = ({ children }) => {
       if (response.data.message === 'Login Successful' && response.data.token) {
         setToken(response.data.token);
         
-        // Strictly enforce that ONLY krishna@gmail.com is the Admin
-        let role = (email === 'krishna@gmail.com') ? 'ADMIN' : 'USER';
+        // Read the actual role from the backend database response
+        let role = response.data.role || 'USER';
 
         // We simulate a user object for now since the backend doesn't return full user details on login
         setUser({ email, role }); 

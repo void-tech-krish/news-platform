@@ -1,24 +1,24 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { FiUsers, FiFileText, FiTrash2, FiPlus, FiLogOut, FiUserPlus, FiActivity, FiShield } from 'react-icons/fi';
+import { FiUsers, FiFileText, FiTrash2, FiPlus, FiLogOut, FiUserPlus, FiActivity, FiCheck, FiX, FiRefreshCw, FiGrid, FiEye } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import FactCheckModal from '../components/FactCheckModal';
-import { verifyFactuality } from '../services/aiCategorizer';
+import { clearNewsCache } from '../services/api';
 
 export default function AdminDashboard() {
   const { user, token, logout } = useAuth();
   const [users, setUsers] = useState([]);
-  const [articles, setArticles] = useState([]);
+  const [publishedArticles, setPublishedArticles] = useState([]);
+  const [pendingArticles, setPendingArticles] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [fetchingExternal, setFetchingExternal] = useState(false);
   const [newArticle, setNewArticle] = useState({ title: '', content: '', category: 'Technology' });
   const [newUserReg, setNewUserReg] = useState({ username: '', email: '', password: '', role: 'USER' });
-  
-  // Fact Check State
-  const [isFactCheckModalOpen, setIsFactCheckModalOpen] = useState(false);
-  const [isVerifying, setIsVerifying] = useState(false);
-  const [factCheckResult, setFactCheckResult] = useState(null);
-  const [selectedArticleToVerify, setSelectedArticleToVerify] = useState(null);
+  const [newCategory, setNewCategory] = useState({ name: '', description: '', isActive: true });
+  const [selectedArticle, setSelectedArticle] = useState(null);
+  const [verificationResult, setVerificationResult] = useState(null);
+  const [verifying, setVerifying] = useState(false);
 
   const navigate = useNavigate();
 
@@ -29,14 +29,28 @@ export default function AdminDashboard() {
   const fetchData = async () => {
     try {
       // Fetch Users
-      const usersRes = await fetch('http://localhost:8000/users');
+      const usersRes = await fetch('http://localhost:8000/users', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       const usersData = await usersRes.json();
       setUsers(Array.isArray(usersData) ? usersData : []);
 
-      // Fetch Articles
-      const articlesRes = await fetch('http://localhost:8000/articles');
-      const articlesData = await articlesRes.json();
-      setArticles(Array.isArray(articlesData) ? articlesData : []);
+      // Fetch Published Articles
+      const pubRes = await fetch('http://localhost:8000/articles');
+      const pubData = await pubRes.json();
+      setPublishedArticles(Array.isArray(pubData) ? pubData : []);
+
+      // Fetch Pending Articles
+      const penRes = await fetch('http://localhost:8000/articles/pending', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const penData = await penRes.json();
+      setPendingArticles(Array.isArray(penData) ? penData : []);
+      
+      // Fetch Categories
+      const catRes = await fetch('http://localhost:8000/categories');
+      const catData = await catRes.json();
+      setCategories(Array.isArray(catData) ? catData : []);
       
     } catch (error) {
       console.error('Error fetching admin data:', error);
@@ -59,33 +73,83 @@ export default function AdminDashboard() {
         body: JSON.stringify({ ...newArticle, author: user?.email })
       });
       setNewArticle({ title: '', content: '', category: 'Technology' });
+      clearNewsCache(); // Clear cache so new article appears
       fetchData(); // Refresh list
+      alert("Article Added to Pending Queue Successfully!");
     } catch (error) {
       console.error('Error creating article:', error);
     }
   };
 
-  const handleVerifyArticle = async (article) => {
-    setSelectedArticleToVerify(article);
-    setFactCheckResult(null);
-    setIsFactCheckModalOpen(true);
-    setIsVerifying(true);
-    const result = await verifyFactuality(article.title, article.content || 'No content provided');
-    setFactCheckResult(result);
-    setIsVerifying(false);
+  const handleApproveArticle = async (id) => {
+    try {
+      const res = await fetch(`http://localhost:8000/articles/${id}/approve`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (!res.ok) {
+        throw new Error('Failed to approve');
+      }
+      clearNewsCache(); // Clear cache so approved article appears on website
+      fetchData();
+      setSelectedArticle(null);
+      alert("Article Approved and Published Successfully!");
+    } catch (error) {
+      console.error('Error approving article:', error);
+      alert("Failed to approve article.");
+    }
   };
 
-  const handleDeleteArticle = async (id) => {
+  const handleRejectArticle = async (id) => {
     try {
-      await fetch(`http://localhost:8000/articles/${id}`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+      const res = await fetch(`http://localhost:8000/articles/${id}/reject`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}` }
       });
-      fetchData(); // Refresh list
+      if (!res.ok) {
+        throw new Error('Failed to reject');
+      }
+      clearNewsCache(); // Clear cache so rejected article is removed
+      fetchData();
+      setSelectedArticle(null);
+      alert("Article Rejected and Removed from Queue.");
     } catch (error) {
-      console.error('Error deleting article:', error);
+      console.error('Error rejecting article:', error);
+    }
+  };
+
+  const handleTriggerFetch = async () => {
+    setFetchingExternal(true);
+    try {
+      const res = await fetch(`http://localhost:8000/articles/fetch-external`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json();
+      alert(data.message || "Fetch triggered");
+      fetchData();
+    } catch (error) {
+      console.error('Error fetching external news:', error);
+    } finally {
+      setFetchingExternal(false);
+    }
+  };
+
+  const handleVerifyArticle = async (id) => {
+    setVerifying(true);
+    setVerificationResult(null);
+    try {
+      const res = await fetch(`http://localhost:8000/articles/${id}/verify`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json();
+      setVerificationResult(data.analysis || "Could not retrieve analysis.");
+    } catch (error) {
+      console.error('Error verifying article:', error);
+      setVerificationResult("Error communicating with AI verification service.");
+    } finally {
+      setVerifying(false);
     }
   };
 
@@ -124,6 +188,26 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleCreateCategory = async (e) => {
+    e.preventDefault();
+    if (!newCategory.name) return;
+
+    try {
+      await fetch('http://localhost:8000/categories', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(newCategory)
+      });
+      setNewCategory({ name: '', description: '', isActive: true });
+      fetchData(); // Refresh list
+    } catch (error) {
+      console.error('Error creating category:', error);
+    }
+  };
+
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center">Loading Admin Panel...</div>;
   }
@@ -141,12 +225,21 @@ export default function AdminDashboard() {
             </h1>
             <p className="text-gray-500 dark:text-gray-400 mt-1">Logged in as {user?.email}</p>
           </div>
-          <button 
-            onClick={() => { logout(); navigate('/login'); }}
-            className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition"
-          >
-            <FiLogOut /> Logout
-          </button>
+          <div className="flex gap-4">
+            <button 
+              onClick={handleTriggerFetch}
+              disabled={fetchingExternal}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition disabled:opacity-50"
+            >
+              <FiRefreshCw className={fetchingExternal ? "animate-spin" : ""} /> {fetchingExternal ? 'Fetching...' : 'Fetch 3rd Party News'}
+            </button>
+            <button 
+              onClick={() => { logout(); navigate('/login'); }}
+              className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition"
+            >
+              <FiLogOut /> Logout
+            </button>
+          </div>
         </div>
 
         {/* Dashboard Statistics */}
@@ -161,21 +254,21 @@ export default function AdminDashboard() {
             </div>
           </motion.div>
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700 flex items-center gap-4">
-            <div className="p-4 bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 rounded-xl">
+            <div className="p-4 bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 rounded-xl">
               <FiFileText className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">Total Articles</p>
-              <h3 className="text-2xl font-bold text-gray-900 dark:text-white">{articles.length}</h3>
+              <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">Pending Articles</p>
+              <h3 className="text-2xl font-bold text-gray-900 dark:text-white">{pendingArticles.length}</h3>
             </div>
           </motion.div>
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700 flex items-center gap-4">
             <div className="p-4 bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400 rounded-xl">
-              <FiActivity className="w-6 h-6" />
+              <FiCheck className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">System Status</p>
-              <h3 className="text-2xl font-bold text-green-500">Active</h3>
+              <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">Published Articles</p>
+              <h3 className="text-2xl font-bold text-gray-900 dark:text-white">{publishedArticles.length}</h3>
             </div>
           </motion.div>
         </div>
@@ -188,7 +281,7 @@ export default function AdminDashboard() {
             {/* Create Article Form */}
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700">
               <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                <FiPlus className="text-purple-500" /> Publish New Article
+                <FiPlus className="text-purple-500" /> Draft New Article
               </h2>
               <form onSubmit={handleCreateArticle} className="space-y-4">
                 <input
@@ -204,21 +297,10 @@ export default function AdminDashboard() {
                   onChange={e => setNewArticle({...newArticle, category: e.target.value})}
                   className="w-full px-4 py-2 rounded-xl border border-gray-200 dark:border-slate-600 dark:bg-slate-700 dark:text-white focus:ring-2 focus:ring-purple-500 outline-none"
                 >
-                  <option>Technology</option>
-                  <option>Business</option>
-                  <option>Sports</option>
-                  <option>Entertainment</option>
-                  <option>Health</option>
-                  <option>Science</option>
-                  <option>Politics</option>
-                  <option>World</option>
-                  <option>Lifestyle</option>
-                  <option>Finance</option>
-                  <option>Automotive</option>
-                  <option>Education</option>
-                  <option>Travel</option>
-                  <option>Gaming</option>
-                  <option>Food</option>
+                  {categories.map((c, i) => (
+                    <option key={i} value={c.name}>{c.name}</option>
+                  ))}
+                  {categories.length === 0 && <option>General</option>}
                 </select>
                 <textarea
                   placeholder="Article Content"
@@ -229,43 +311,113 @@ export default function AdminDashboard() {
                   className="w-full px-4 py-2 rounded-xl border border-gray-200 dark:border-slate-600 dark:bg-slate-700 dark:text-white focus:ring-2 focus:ring-purple-500 outline-none resize-none"
                 ></textarea>
                 <button type="submit" className="w-full py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-medium transition">
-                  Publish to Platform
+                  Submit to Pending Queue
                 </button>
               </form>
             </motion.div>
 
-            {/* Published Articles List */}
+            {/* Pending Articles List */}
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700">
               <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                <FiFileText className="text-blue-500" /> Manage Articles ({articles.length})
+                <FiActivity className="text-orange-500" /> Pending Approval ({pendingArticles.length})
               </h2>
               <div className="space-y-3 max-h-96 overflow-y-auto pr-2">
-                {articles.length === 0 ? (
-                  <p className="text-gray-500 text-center py-4">No articles published yet.</p>
+                {pendingArticles.length === 0 ? (
+                  <p className="text-gray-500 text-center py-4">No pending articles to review.</p>
                 ) : (
-                  articles.map((article) => (
-                    <div key={article.id} className="flex justify-between items-center p-4 border border-gray-100 dark:border-slate-700 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-700/50 transition">
+                  pendingArticles.map((article) => (
+                    <div key={article._id || article.id} className="flex justify-between items-center p-4 border border-orange-100 dark:border-slate-700 rounded-xl hover:bg-orange-50 dark:hover:bg-slate-700/50 transition">
                       <div>
                         <h3 className="font-semibold text-gray-900 dark:text-white">{article.title}</h3>
-                        <p className="text-sm text-gray-500">{article.category} • {article.author}</p>
+                        <p className="text-sm text-gray-500">{article.category} • Source: {article.source}</p>
                       </div>
                       <div className="flex gap-2">
                         <button 
-                          onClick={() => handleVerifyArticle(article)}
-                          className="p-2 text-purple-500 hover:bg-purple-50 dark:hover:bg-purple-900/30 rounded-lg transition"
-                          title="Verify Factuality"
+                          onClick={() => setSelectedArticle(article)}
+                          className="p-2 text-blue-500 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition"
+                          title="Read Article"
                         >
-                          <FiShield />
+                          <FiEye />
                         </button>
                         <button 
-                          onClick={() => handleDeleteArticle(article.id)}
+                          onClick={() => handleApproveArticle(article._id || article.id)}
+                          className="p-2 text-green-500 hover:bg-green-100 dark:hover:bg-green-900/30 rounded-lg transition"
+                          title="Approve & Publish"
+                        >
+                          <FiCheck />
+                        </button>
+                        <button 
+                          onClick={() => handleRejectArticle(article._id || article.id)}
+                          className="p-2 text-red-500 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition"
+                          title="Reject"
+                        >
+                          <FiX />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </motion.div>
+            
+            {/* Published Articles List */}
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700">
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                <FiCheck className="text-green-500" /> Published Articles ({publishedArticles.length})
+              </h2>
+              <div className="space-y-3 max-h-96 overflow-y-auto pr-2">
+                {publishedArticles.length === 0 ? (
+                  <p className="text-gray-500 text-center py-4">No published articles yet.</p>
+                ) : (
+                  publishedArticles.map((article) => (
+                    <div key={article._id || article.id} className="flex justify-between items-center p-4 border border-gray-100 dark:border-slate-700 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-700/50 transition">
+                      <div>
+                        <h3 className="font-semibold text-gray-900 dark:text-white">{article.title}</h3>
+                        <p className="text-sm text-gray-500">{article.category} • Source: {article.source}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <button 
+                          onClick={() => handleRejectArticle(article._id || article.id)}
                           className="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition"
-                          title="Delete Article"
+                          title="Remove from Published"
                         >
                           <FiTrash2 />
                         </button>
                       </div>
                     </div>
+                  ))
+                )}
+              </div>
+            </motion.div>
+
+            {/* Categories Management */}
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700">
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                <FiGrid className="text-blue-500" /> Manage Categories
+              </h2>
+              
+              <form onSubmit={handleCreateCategory} className="flex gap-3 mb-6">
+                <input
+                  type="text"
+                  placeholder="New Category Name"
+                  required
+                  value={newCategory.name}
+                  onChange={e => setNewCategory({...newCategory, name: e.target.value})}
+                  className="flex-1 px-4 py-2 rounded-xl border border-gray-200 dark:border-slate-600 dark:bg-slate-700 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                />
+                <button type="submit" className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition">
+                  Add Category
+                </button>
+              </form>
+
+              <div className="flex flex-wrap gap-2">
+                {categories.length === 0 ? (
+                  <p className="text-gray-500 text-sm">No categories found.</p>
+                ) : (
+                  categories.map((cat, idx) => (
+                    <span key={idx} className="px-3 py-1 bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-gray-300 rounded-lg text-sm border border-gray-200 dark:border-slate-600 flex items-center gap-2">
+                      {cat.name}
+                    </span>
                   ))
                 )}
               </div>
@@ -357,15 +509,76 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {selectedArticleToVerify && (
-        <FactCheckModal 
-          isOpen={isFactCheckModalOpen}
-          onClose={() => setIsFactCheckModalOpen(false)}
-          article={{ title: selectedArticleToVerify.title, description: selectedArticleToVerify.content || '' }}
-          isVerifying={isVerifying}
-          result={factCheckResult}
-        />
+      {/* Article Review Modal */}
+      {selectedArticle && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-6 border-b border-gray-100 dark:border-slate-700 flex justify-between items-center">
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                <FiFileText className="text-blue-500" /> Review Article
+              </h2>
+              <button onClick={() => { setSelectedArticle(null); setVerificationResult(null); }} className="p-2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition">
+                <FiX className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="p-6 overflow-y-auto flex-1">
+              <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-3 leading-tight">{selectedArticle.title}</h3>
+              <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500 mb-8 border-b border-gray-100 dark:border-slate-700 pb-6">
+                <span className="px-3 py-1 bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400 rounded-full font-medium">
+                  {selectedArticle.category}
+                </span>
+                <span>By <span className="font-medium text-gray-700 dark:text-gray-300">{selectedArticle.author}</span></span>
+                <span>•</span>
+                <span>Source: <span className="font-medium text-gray-700 dark:text-gray-300">{selectedArticle.source}</span></span>
+              </div>
+              
+              {verificationResult && (
+                <div className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-100 dark:border-indigo-800 rounded-xl">
+                  <h4 className="font-bold text-indigo-800 dark:text-indigo-300 mb-2 flex items-center gap-2">
+                    ✨ Gemini Authenticity Report
+                  </h4>
+                  <p className="text-indigo-700 dark:text-indigo-200 text-sm leading-relaxed whitespace-pre-wrap">
+                    {verificationResult}
+                  </p>
+                </div>
+              )}
+
+              <div className="prose dark:prose-invert max-w-none text-gray-700 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
+                {selectedArticle.content}
+              </div>
+            </div>
+            
+            {selectedArticle.status === 'pending' && (
+              <div className="p-6 border-t border-gray-100 dark:border-slate-700 flex flex-wrap justify-between items-center gap-4 bg-gray-50 dark:bg-slate-800/50">
+                <button 
+                  onClick={() => handleVerifyArticle(selectedArticle._id || selectedArticle.id)}
+                  disabled={verifying}
+                  className="px-5 py-2.5 bg-indigo-100 text-indigo-700 hover:bg-indigo-200 dark:bg-indigo-900/50 dark:text-indigo-300 rounded-xl transition font-medium flex items-center gap-2 disabled:opacity-50"
+                >
+                  {verifying ? 'Analyzing...' : '✨ Verify Authenticity with AI'}
+                </button>
+
+                <div className="flex gap-4">
+                  <button 
+                    onClick={() => handleRejectArticle(selectedArticle._id || selectedArticle.id)} 
+                    className="px-6 py-2.5 bg-white dark:bg-slate-700 border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 rounded-xl hover:bg-red-50 dark:hover:bg-slate-600 transition font-medium"
+                  >
+                    Reject & Delete
+                  </button>
+                  <button 
+                    onClick={() => handleApproveArticle(selectedArticle._id || selectedArticle.id)} 
+                    className="px-8 py-2.5 bg-green-500 text-white rounded-xl hover:bg-green-600 shadow-md shadow-green-500/20 transition font-medium flex items-center gap-2"
+                  >
+                    <FiCheck /> Approve & Publish
+                  </button>
+                </div>
+              </div>
+            )}
+          </motion.div>
+        </div>
       )}
+
     </div>
   );
 }
