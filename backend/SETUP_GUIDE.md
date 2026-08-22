@@ -157,38 +157,6 @@ cd <node-service>
 npm start
 ```
 
-### Option 2: Use Docker (optional)
-
-Create docker-compose.yml for orchestrated startup:
-```yaml
-version: '3.8'
-services:
-  gateway:
-    build: ./api-gateway/backend/gateway
-    ports:
-      - "8000:8000"
-    depends_on:
-      - java-auth
-      - node-news
-
-  java-auth:
-    build: ./sql-auth-final
-    ports:
-      - "8081:8080"
-
-  node-news:
-    build: ./node-service
-    ports:
-      - "5000:5000"
-
-  frontend:
-    build: ./api-gateway/frontend/frontend
-    ports:
-      - "5173:5173"
-    depends_on:
-      - gateway
-```
-
 ## API Integration
 
 ### Authentication Flow
